@@ -82,7 +82,7 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
                 for m in st.session_state.mensagens
             ]
 
-          try:
+            try:
                 try:
                     resposta = client.models.generate_content(
                         model="gemini-3.8-flash",
