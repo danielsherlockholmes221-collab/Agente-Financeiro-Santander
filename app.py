@@ -2,7 +2,7 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
-# 1. Configuração da página (visual limpo para celular e PC)
+# 1. Configuração da página
 st.set_page_config(
     page_title="Agente Financeiro - Santander DIO",
     page_icon="🏦",
@@ -51,23 +51,22 @@ Sempre que apresentar um plano de ação ou triagem financeira, inclua obrigator
 | [Verbo no infinitivo + ação clara] | [P1 - Urgente / P2 - Estrutural / P3 - Segurança / P4 - Objetivos] | [Produto ou regra da base] | [Benefício prático em 1 frase curta] |
 """
 
-# 4. Inicializa o cliente da API usando o cofre de segredos do Streamlit
+# 4. Inicializa o cliente da API
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 
-# 5. Histórico da conversa na sessão do usuário
+# 5. Saudação visual fixa (fora do histórico enviado à API)
+with st.chat_message("assistant"):
+    st.markdown("Olá! Sou seu assistente financeiro. Me conte sua situação atual (renda, gastos, dívidas ou objetivos) para eu montar seu plano de prioridades!")
+
+# 6. Histórico real da conversa (começa sempre com a mensagem do usuário)
 if "mensagens" not in st.session_state:
-    st.session_state.mensagens = [
-        {
-            "role": "assistant",
-            "content": "Olá! Sou seu assistente financeiro. Me conte sua situação atual (renda, gastos, dívidas ou objetivos) para eu montar seu plano de prioridades!"
-        }
-    ]
+    st.session_state.mensagens = []
 
 for msg in st.session_state.mensagens:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-# 6. Caixa de entrada do usuário
+# 7. Caixa de entrada do usuário
 if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organizar minhas finanças..."):
     st.session_state.mensagens.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
@@ -75,7 +74,6 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
 
     with st.chat_message("assistant"):
         with st.spinner("Analisando seu perfil financeiro..."):
-            # Monta o histórico para manter a memória da conversa atual
             historico_api = [
                 types.Content(
                     role="user" if m["role"] == "user" else "model",
@@ -84,15 +82,29 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
                 for m in st.session_state.mensagens
             ]
 
-            resposta = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=historico_api,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    temperature=0.2,  # Temperatura baixa para evitar criatividade/alucinação
-                )
-            )
-            
-            texto_resposta = resposta.text
-            st.markdown(texto_resposta)
-            st.session_state.mensagens.append({"role": "assistant", "content": texto_resposta})
+            try:
+                try:
+                    resposta = client.models.generate_content(
+                        model="gemini-2.5-flash",
+                        contents=historico_api,
+                        config=types.GenerateContentConfig(
+                            system_instruction=SYSTEM_PROMPT,
+                            temperature=0.2,
+                        )
+                    )
+                except Exception:
+                    resposta = client.models.generate_content(
+                        model="gemini-2.0-flash",
+                        contents=historico_api,
+                        config=types.GenerateContentConfig(
+                            system_instruction=SYSTEM_PROMPT,
+                            temperature=0.2,
+                        )
+                    )
+
+                texto_resposta = resposta.text
+                st.markdown(texto_resposta)
+                st.session_state.mensagens.append({"role": "assistant", "content": texto_resposta})
+
+            except Exception as e:
+                st.error(f"Detalhe técnico do erro da API: {e}")
