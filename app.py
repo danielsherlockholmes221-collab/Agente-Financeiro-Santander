@@ -82,10 +82,10 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
                 for m in st.session_state.mensagens
             ]
 
-            try:
+          try:
                 try:
                     resposta = client.models.generate_content(
-                        model="gemini-2.5-flash",
+                        model="gemini-3.8-flash",
                         contents=historico_api,
                         config=types.GenerateContentConfig(
                             system_instruction=SYSTEM_PROMPT,
@@ -94,7 +94,7 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
                     )
                 except Exception:
                     resposta = client.models.generate_content(
-                        model="gemini-2.0-flash",
+                        model="gemini-2.5-flash",
                         contents=historico_api,
                         config=types.GenerateContentConfig(
                             system_instruction=SYSTEM_PROMPT,
