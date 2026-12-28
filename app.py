@@ -7,14 +7,13 @@ import datetime
 
 # 1. Configuração da página
 st.set_page_config(
-    page_title="Chloe — Assistente Financeira | Santander DIO",
-    page_icon="🏦",
+    page_title="Chloe — Assistente Financeira",
+    page_icon="✨",
     layout="centered"
 )
 
-st.title("🏦 Assistente Financeira Inteligente")
-st.caption("Protótipo de Agente IA (RAG + Priorização) | Bootcamp Santander DIO")
-
+st.title("✨ Chloe")
+st.caption("Organize suas finanças com clareza, segurança e um plano passo a passo.")
 # 2. Carrega a Base de Conhecimento
 @st.cache_data
 def carregar_base():
