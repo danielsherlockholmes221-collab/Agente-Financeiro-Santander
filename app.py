@@ -199,7 +199,6 @@ for i, msg in enumerate(st.session_state.mensagens):
                         st.success("Comentário enviado! Obrigado por ajudar a melhorar a Chloe.")
 
 # 7. Caixa de entrada do usuário
-# 7. Caixa de entrada do usuário
 if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organizar minhas finanças..."):
     st.session_state.mensagens.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
@@ -255,8 +254,6 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
 
         except Exception as e:
             st.error(f"Detalhe técnico do erro da API: {e}")
-            )
-
                 texto_resposta = resposta.text
                 st.markdown(texto_resposta)
                 st.session_state.mensagens.append({"role": "assistant", "content": texto_resposta})
