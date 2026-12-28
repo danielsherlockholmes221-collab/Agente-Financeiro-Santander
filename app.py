@@ -1,6 +1,9 @@
 import streamlit as st
 from google import genai
 from google.genai import types
+import urllib.request
+import json
+import datetime
 
 # 1. Configuração da página
 st.set_page_config(
@@ -19,6 +22,53 @@ def carregar_base():
         return f.read()
 
 base_conhecimento = carregar_base()
+
+# Função para enviar o feedback para o Discord via Webhook
+def registrar_feedback(indice, pergunta, resposta):
+    escolha = st.session_state.get(f"fb_{indice}")
+    if escolha is None:
+        return
+
+    voto = "Positivo 👍" if escolha == 1 else "Negativo 👎"
+    cor = 0x2ecc71 if escolha == 1 else 0xe74c3c  # Verde ou Vermelho
+    st.toast(f"Obrigado pelo feedback ({voto})!", icon="🙏")
+
+    webhook_url = st.secrets.get("DISCORD_WEBHOOK_URL")
+    if not webhook_url:
+        return
+
+    # Limita o tamanho para não estourar o limite de caracteres do Discord
+    pergunta_curta = (pergunta[:900] + "...") if len(pergunta) > 900 else pergunta
+    resposta_curta = (resposta[:900] + "...") if len(resposta) > 900 else resposta
+    agora = datetime.datetime.now().strftime("%d/%m/%Y %H:%M")
+
+    payload = {
+        "embeds": [
+            {
+                "title": f"Novo Feedback: {voto}",
+                "color": cor,
+                "fields": [
+                    {"name": "Pergunta do usuário", "value": pergunta_curta or "(vazio)", "inline": False},
+                    {"name": "Resposta da Chloe (início)", "value": resposta_curta or "(vazio)", "inline": False},
+                ],
+                "footer": {"text": f"Chloe QA • {agora}"}
+            }
+        ]
+    }
+
+    req = urllib.request.Request(
+        webhook_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "Chloe-Finance-Bot/1.0"
+        },
+        method="POST"
+    )
+    try:
+        urllib.request.urlopen(req, timeout=5)
+    except Exception:
+        pass  # Falha silenciosa para não travar a experiência do usuário
 
 # 3. Instruções do Sistema (System Prompt + Guardrails + UX Amigável)
 SYSTEM_PROMPT = f"""
@@ -79,13 +129,23 @@ for i, msg in enumerate(st.session_state.mensagens):
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
         if msg["role"] == "assistant":
-            st.download_button(
-                label="📥 Baixar resposta (.md)",
-                data=msg["content"],
-                file_name=f"plano_financeiro_chloe_{i}.md",
-                mime="text/markdown",
-                key=f"download_{i}"
-            )
+            col1, col2 = st.columns([2, 3])
+            with col1:
+                st.download_button(
+                    label="📥 Baixar resposta (.md)",
+                    data=msg["content"],
+                    file_name=f"plano_financeiro_chloe_{i}.md",
+                    mime="text/markdown",
+                    key=f"download_{i}"
+                )
+            with col2:
+                pergunta_ref = st.session_state.mensagens[i - 1]["content"] if i > 0 else ""
+                st.feedback(
+                    "thumbs",
+                    key=f"fb_{i}",
+                    on_change=registrar_feedback,
+                    args=(i, pergunta_ref, msg["content"])
+                )
 
 # 7. Caixa de entrada do usuário
 if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organizar minhas finanças..."):
@@ -128,13 +188,22 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
                 st.session_state.mensagens.append({"role": "assistant", "content": texto_resposta})
 
                 idx = len(st.session_state.mensagens) - 1
-                st.download_button(
-                    label="📥 Baixar resposta (.md)",
-                    data=texto_resposta,
-                    file_name=f"plano_financeiro_chloe_{idx}.md",
-                    mime="text/markdown",
-                    key=f"download_{idx}"
-                )
+                col1, col2 = st.columns([2, 3])
+                with col1:
+                    st.download_button(
+                        label="📥 Baixar resposta (.md)",
+                        data=texto_resposta,
+                        file_name=f"plano_financeiro_chloe_{idx}.md",
+                        mime="text/markdown",
+                        key=f"download_{idx}"
+                    )
+                with col2:
+                    st.feedback(
+                        "thumbs",
+                        key=f"fb_{idx}",
+                        on_change=registrar_feedback,
+                        args=(idx, prompt, texto_resposta)
+                    )
 
             except Exception as e:
                 st.error(f"Detalhe técnico do erro da API: {e}")
