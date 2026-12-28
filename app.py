@@ -113,13 +113,15 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
                             temperature=0.2,
                         )
                     )
-                except Exception:
+               except Exception:
                     resposta = client.models.generate_content(
-                        model="gemini-2.5-flash",
+                        model="gemini-3.5-flash-lite",
                         contents=historico_api,
                         config=types.GenerateContentConfig(
                             system_instruction=SYSTEM_PROMPT,
                             temperature=0.2,
+                        )
+                    )
                         )
                     )
 
