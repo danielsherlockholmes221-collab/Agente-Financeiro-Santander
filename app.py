@@ -199,40 +199,62 @@ for i, msg in enumerate(st.session_state.mensagens):
                         st.success("Comentário enviado! Obrigado por ajudar a melhorar a Chloe.")
 
 # 7. Caixa de entrada do usuário
+# 7. Caixa de entrada do usuário
 if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organizar minhas finanças..."):
     st.session_state.mensagens.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("Analisando seu perfil financeiro..."):
-            historico_api = [
-                types.Content(
-                    role="user" if m["role"] == "user" else "model",
-                    parts=[types.Part.from_text(text=m["content"])]
-                )
-                for m in st.session_state.mensagens
-            ]
+        historico_api = [
+            types.Content(
+                role="user" if m["role"] == "user" else "model",
+                parts=[types.Part.from_text(text=m["content"])]
+            )
+            for m in st.session_state.mensagens
+        ]
 
+        def gerar_resposta(modelo):
+            fluxo = client.models.generate_content_stream(
+                model=modelo,
+                contents=historico_api,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    temperature=0.2,
+                )
+            )
+            for chunk in fluxo:
+                if chunk.text:
+                    yield chunk.text
+
+        try:
             try:
-                try:
-                    resposta = client.models.generate_content(
-                        model="gemini-3.8-flash",
-                        contents=historico_api,
-                        config=types.GenerateContentConfig(
-                            system_instruction=SYSTEM_PROMPT,
-                            temperature=0.2,
-                        )
-                    )
-                except Exception:
-                    resposta = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=historico_api,
-                        config=types.GenerateContentConfig(
-                            system_instruction=SYSTEM_PROMPT,
-                            temperature=0.2,
-                        )
-                    )
+                texto_resposta = st.write_stream(gerar_resposta("gemini-3.8-flash"))
+            except Exception:
+                texto_resposta = st.write_stream(gerar_resposta("gemini-3.5-flash-lite"))
+
+            st.session_state.mensagens.append({"role": "assistant", "content": texto_resposta})
+
+            idx = len(st.session_state.mensagens) - 1
+            col1, col2 = st.columns([2, 3])
+            with col1:
+                st.download_button(
+                    label="📥 Baixar resposta (.md)",
+                    data=texto_resposta,
+                    file_name=f"plano_financeiro_chloe_{idx}.md",
+                    mime="text/markdown",
+                    key=f"download_{idx}"
+                )
+            with col2:
+                st.feedback(
+                    "thumbs",
+                    key=f"fb_{idx}",
+                    on_change=registrar_feedback,
+                    args=(idx, prompt, texto_resposta)
+                )
+
+        except Exception as e:
+            st.error(f"Detalhe técnico do erro da API: {e}")
 
                 texto_resposta = resposta.text
                 st.markdown(texto_resposta)
