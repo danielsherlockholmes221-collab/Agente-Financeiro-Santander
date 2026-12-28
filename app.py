@@ -255,6 +255,7 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
 
         except Exception as e:
             st.error(f"Detalhe técnico do erro da API: {e}")
+            )
 
                 texto_resposta = resposta.text
                 st.markdown(texto_resposta)
