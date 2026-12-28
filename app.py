@@ -254,27 +254,3 @@ if prompt := st.chat_input("Ex: Ganho R$ 1.800, sou universitário e quero organ
 
         except Exception as e:
             st.error(f"Detalhe técnico do erro da API: {e}")
-                texto_resposta = resposta.text
-                st.markdown(texto_resposta)
-                st.session_state.mensagens.append({"role": "assistant", "content": texto_resposta})
-
-                idx = len(st.session_state.mensagens) - 1
-                col1, col2 = st.columns([2, 3])
-                with col1:
-                    st.download_button(
-                        label="📥 Baixar resposta (.md)",
-                        data=texto_resposta,
-                        file_name=f"plano_financeiro_chloe_{idx}.md",
-                        mime="text/markdown",
-                        key=f"download_{idx}"
-                    )
-                with col2:
-                    st.feedback(
-                        "thumbs",
-                        key=f"fb_{idx}",
-                        on_change=registrar_feedback,
-                        args=(idx, prompt, texto_resposta)
-                    )
-
-            except Exception as e:
-                st.error(f"Detalhe técnico do erro da API: {e}")
